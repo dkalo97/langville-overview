@@ -1,8 +1,10 @@
 # Langville — A Language-Learning Town Builder
 
-Langville is a browser-based 3D town builder where progression is gated by real Spanish spaced-repetition exercises instead of timers or in-app purchases. Building a market stall, unlocking a new district, or growing a settlement into its next historical stage all cost successful language exercises pulled from a genuine SM-2-style spaced-repetition queue — never a countdown, never a currency you can just buy your way past.
+Langville is a browser-based 3D town builder where progression is gated by real Spanish spaced-repetition exercises instead of timers or in-app purchases. Gathering clay at the pit, raising a market hall, unlocking a new district, or growing a settlement into its next historical stage all cost successful language exercises pulled from a genuine SM-2-style spaced-repetition queue — never a countdown, never a currency you can buy your way past.
 
-The core idea: most "edutainment" fails because the quiz is bolted in front of gameplay as an obstacle — players learn to game the quiz, not the language. Langville's exercises are the resource-gathering mechanic itself, not a toll gate in front of it.
+The core idea: most "edutainment" fails because the quiz is bolted in front of gameplay as an obstacle — players learn to game the quiz, not the language. Langville's exercises *are* the resource-gathering mechanic, not a toll gate in front of it.
+
+Live at [langville.kalotech.dev](https://langville.kalotech.dev). Solo project, in active development since July 2026 (300+ commits).
 
 ---
 
@@ -15,14 +17,16 @@ Langville isn't shipping as a commercial product today — there's no payment sy
 ## What It Does
 
 - **Real spaced repetition, not a fake progress bar** — an SM-2-adapted scheduler (`src/srs/`) tracks per-word repetitions, easiness, and due dates. A correct answer advances the schedule; a wrong one doesn't fail the player, it just keeps the word in rotation — spaced repetition doing its job, not a punishment.
-- **Five exercise types**, with multiple-choice and fill-in-the-blank each independently able to be a listening variant via the browser's native `SpeechSynthesis` API (no paid TTS): multiple-choice translation, fill-in-the-blank (both directions), sentence-scramble, and full-sentence dictation — plus a separate tap-to-match pairing screen a building interaction has a chance of opening instead of a normal exercise.
-- **Difficulty rises with mastery, not with a level number** — a brand-new word is hard-gated away from sentence-production exercises; as its own repetition count climbs, harder distractors, reverse-translation, and sentence-scramble/dictation odds all rise in step. Distractor selection for multiple choice gets genuinely harder too, scored by shared-prefix length and length-closeness against the English translation.
-- **A real 3D world** (Three.js) — day/night cycle, per-settlement terrain reflecting each location's actual historical geography (a dry inland valley, a lake-ringed island city with causeways, a stepped highland plateau), click-to-move alongside WASD, and a cel-shaded post-processing pass.
-- **Settlements grow into real historical stages** — reaching a growth-stage resource threshold doesn't just raise a number, it transforms the settlement's buildings, terrain, and even its water table into the next real historical period (e.g. Tenochtitlan's lake visibly drains as it becomes Mexico City, the exact moment its harbor vocabulary is mastered).
-- **Progression systems that reward variety, not grinding**: XP that varies by exercise difficulty and one-time milestones, 11+ permanent achievements, a bounded monthly festival event, and a one-time celebratory "Fluency Trial" the first time a category (or all of them) reaches full mastery.
+- **Six exercise types plus a matching screen.** Multiple-choice translation, fill-in-the-blank, reverse fill-in-the-blank (English → Spanish production), sentence-scramble (reorder word tiles into a full sentence), full-sentence dictation, and a grammatical-gender check (*el* or *la*?). Multiple-choice and fill-in-the-blank can each independently be a listening variant via the browser's native `SpeechSynthesis` API — no paid TTS. One interaction in five opens a tap-to-match pairing screen over several already-introduced words instead.
+- **Difficulty rises with mastery, not with a level number** — a brand-new word is hard-gated away from sentence-production exercises; as its own repetition count climbs, harder distractors, reverse translation, scramble/dictation odds, and a second, richer example-sentence tier all unlock in step. Distractors for multiple choice are scored by confusability (shared-prefix length and length-closeness against the English translation, with semantic-cluster preference in hard mode).
+- **An adaptive difficulty controller** holds each learner near an ~85% success rate: a rolling window over the last 20 answers nudges the exercise ladder faster above ~90% and backs it off below ~80% (`src/game/adaptiveDifficulty.ts`). New-word introduction interleaves with review after three new words in a row, so a fresh profile is never buried under novelty.
+- **Gather, then build.** Resources (food, water, wood) come from gathering nodes scattered around each settlement — an orchard, a spring, a grove, a sheep pasture, a clay pit — each tied to one vocab category. Buildings are then placed by the player on the grid, and construction costs successful exercises in that building's category. Three multi-stage settlements also have a settlement-specific resource (clay, stone, gold) that funds their growth stage.
+- **A real 3D world** (Three.js) — CC0 GLTF/OBJ model packs for buildings, characters, and nature, a day/night cycle, cel-style rim-glow and bloom post-processing, click/tap-to-move alongside WASD, wandering villagers with stuck-detection, procedurally scattered decoration that collides properly, and per-settlement terrain reflecting each location's actual historical geography (a dry inland valley, a lake-ringed island city with causeways, a stepped highland plateau).
+- **Four settlements that grow into real historical stages** — Tlaquepaque → Guadalajara, Tlaquepaque Centro, Tenochtitlan → Mexico City, and Teotihuacán. Reaching a growth-stage threshold doesn't just raise a number: buildings, terrain, and even the water table transform into the next researched historical period (Tenochtitlan's lake visibly drains as it becomes Mexico City, the moment its harbor vocabulary is mastered), with plainly written, researched settlement history available from the map.
+- **Progression systems that reward variety, not grinding**: XP weighted by exercise difficulty, 11 permanent achievements, daily streaks, a bounded monthly festival, and a one-time celebratory "Fluency Trial" the first time a category (or all of them) reaches full mastery.
 - **An opt-in adaptive placement diagnostic** for players who already know some Spanish — never a mandatory gate, never a self-report checklist, just a few sampled words per category that fast-track the real SM-2 schedule on a correct answer.
-- **Villager dialogue that reacts to real mastery** — an NPC mixes in Spanish terms the player has actually mastered, English otherwise, rather than a static script.
-- **Multiple household profiles on one browser**, each with fully independent saved progress.
+- **Villager dialogue that reacts to real mastery** — NPCs mix in Spanish terms the player has actually mastered, English otherwise, rather than reading a static script.
+- **Multiple household profiles on one browser**, each with fully independent saved progress, plus an almanac (per-word collection roster) and an achievements gallery.
 
 ---
 
@@ -34,20 +38,22 @@ graph TD
 
     subgraph Client["Client-only SPA — Vite + TypeScript, no server"]
         subgraph Rendering["Rendering"]
-            World3D["World3D (Three.js)\nterrain · buildings · characters\nday/night · post-processing"]
-            PhaserUI["Phaser 4\nHUD · menus · exercise & matching panels"]
+            World3D["World3D (Three.js)\nterrain · buildings · characters · villagers\nday/night · post-processing"]
+            PhaserUI["Phaser 4\n2D HUD overlay only"]
+            DomUI["DOM/CSS panels\nexercise & matching cards · menu · almanac\nprofile select · nameplates"]
         end
 
         subgraph SRSEngine["src/srs/ — pure logic, zero rendering imports"]
-            Queue["Due-item queue\ncategory-aware"]
+            Queue["Due-item queue\ncategory-aware · new-word interleaving"]
             Scheduler["SM-2-adapted scheduler"]
             Scoring["Answer scoring"]
         end
 
         subgraph GameShell["src/game/ — game shell, never teaches language itself"]
             ExGen["exerciseGenerator.ts\nexercise-type + difficulty selection"]
-            Progression["leveling · achievements\nfestival · fluencyTrial"]
-            Settlements["settlements · settlementTerrain\ngrowth stages, per-location geography"]
+            Adaptive["adaptiveDifficulty.ts\nrolling success-rate window"]
+            Progression["leveling · achievements · streak\nfestival · fluencyTrial"]
+            Settlements["settlements · settlementTerrain\ngatheringNodes · buildings"]
         end
 
         TTS["Browser SpeechSynthesis\nlistening-variant exercises"]
@@ -57,9 +63,12 @@ graph TD
 
     User --> World3D
     User --> PhaserUI
-    World3D -->|building interaction| ExGen
+    User --> DomUI
+    World3D -->|building / node interaction| ExGen
+    Adaptive --> ExGen
     ExGen --> Queue --> Scheduler --> Scoring
     Scoring --> Progression
+    Scoring --> Adaptive
     ExGen --> TTS
     Progression --> Storage
     Settlements --> Storage
@@ -74,37 +83,45 @@ The two halves are deliberately independent: `src/srs/` has zero knowledge of bu
 
 ### Spaced Repetition Engine (`src/srs/`)
 
-An SM-2-adapted scheduler: each `VocabItem` carries a `SchedulingState` (repetitions, easiness factor, interval in days, due date). A correct answer increases the interval and easiness; an incorrect one resets repetitions without ever locking the player out of retrying — there's no fail state, only "still due." The due-item queue is category-aware, so a building only ever surfaces exercises relevant to its own vocab category (market → food/goods vocab, well → water/imperative-verb vocab, etc.) — the mechanism that keeps every exercise contextually tied to the action it gates, per the project's own core design rule.
+An SM-2-adapted scheduler: each `VocabItem` carries a `SchedulingState` (repetitions, easiness factor, interval in days, due date). A correct answer increases the interval and easiness; an incorrect one resets repetitions without ever locking the player out of retrying — there's no fail state, only "still due." The due-item queue is category-aware, so a building or gathering node only ever surfaces exercises relevant to its own vocab category (market → food/goods, well → water/nature, builder's yard → materials, etc.) — the mechanism that keeps every exercise contextually tied to the action it gates, per the project's own core design rule. The queue also caps consecutive brand-new words at three before forcing an interleaved review.
 
-### Exercise Generation & Difficulty Curve (`exerciseGenerator.ts`)
+### Exercise Generation & Difficulty Curve (`exerciseGenerator.ts`, `adaptiveDifficulty.ts`)
 
-Exercise *type* selection is a function of a word's own repetitions, not independent of it — a brand-new word (repetitions 0) is hard-gated away from sentence-scramble/dictation entirely, since testing free production on a word the player has never even recognized once contradicts basic recognition → cued-recall → free-production ordering. As repetitions climb, three probabilities rise in step: sentence-scramble/dictation eligibility, reverse-translation odds, and fill-in-the-blank-over-multiple-choice odds. Multiple-choice distractor selection separately gets harder past a repetitions threshold — distractors are chosen by a `confusabilityScore` (shared-prefix length + length-closeness) computed over each candidate's *English translation*, since that's what's actually rendered as an option.
+Exercise *type* is a function of a word's own repetitions, not independent of it — a brand-new word (repetitions 0) is hard-gated away from sentence-scramble/dictation entirely, since testing free production on a word the player has never even recognized once contradicts basic recognition → cued-recall → free-production ordering. As repetitions climb, three probabilities rise in step: scramble/dictation eligibility, reverse-translation odds, and fill-in-the-blank-over-multiple-choice odds. A per-learner rolling success-rate window then shifts that whole ladder up or down by one rung. Multiple-choice distractors get harder past a repetitions threshold — chosen by a `confusabilityScore` (shared-prefix length + length-closeness) computed over each candidate's *English translation*, since that's what's actually rendered as an option. Nouns carry `grammarTags` (gender), which both feeds the gender-check exercise and keeps the data model language-agnostic rather than Spanish-specific.
 
-### Content (`vocab.ts`, `buildings.ts`, `settlements.ts`)
+### Content (`vocab.ts`, `buildings.ts`, `gatheringNodes.ts`, `settlements.ts`)
 
-Vocabulary is organized into categories, each tied to one building archetype (market, well, builder's yard, town square, tailor's shop, dock, ...), spanning multiple settlements across a set of real Mexican locations, each with its own vocab category (harbor terms at the port town, materials at a ceramics-producing settlement, etc.). Every word carries a baseline example sentence (deliberately simple, present-tense, a small closed set of high-frequency conjugated forms already taught as vocabulary in their own right) and an optional richer, more naturally-sourced "advanced" sentence that only appears once the word is genuinely mastered — the same mastery-gated "harder once you've earned it" pattern used elsewhere in the game.
+186 vocabulary items across 10 categories (greetings, market, nature, materials, clothing, crafts, home, harbor, civic, Teotihuacán), each category tied to one building archetype and one gathering node, spread over four settlements modeled on real Mexican places. Every word carries a baseline example sentence (deliberately simple, present-tense, drawn from a small closed set of high-frequency conjugated forms already taught as vocabulary in their own right) and a richer, naturally sourced "advanced" sentence (Tatoeba-derived, via a re-runnable `scripts/sentence-candidates.mjs`) that only appears once the word is genuinely mastered. Vocabulary itself was expanded from an MIT-licensed Spanish frequency list through `scripts/vocab-candidates.mjs`, then hand-curated.
 
 ### 3D World (`src/game/world3d/`)
 
-Built on Three.js, entirely separate from Phaser's 2D HUD layer. `World3D.ts` owns the scene, camera, and per-settlement asset loading; `TerrainMeshFactory.ts` builds ground color, background silhouettes, and settlement-specific water/terrain features (an animated lake ring with causeways, a stepped terrace ring) driven by pure per-settlement `TerrainProfile` data, keyed by settlement *and* growth stage, so terrain changes the instant a growth-stage purchase completes. `BuildingMeshFactory.ts`/`ModularBuildingFactory.ts` composite building meshes, including stage-gated facade transformations researched against real historical architecture (an enclosed market hall, a colonnaded monument, a stone customs-house). `CharacterController.ts` and `PlacementController.ts` are the framework-agnostic pure-logic pieces (collision, movement, footprint math) kept unit-testable, separate from the Three.js glue that renders them. `PostProcessing.ts` runs a bloom + soft rim-glow outline pass via `EffectComposer`.
+Built on Three.js, entirely separate from Phaser's 2D HUD layer. `World3D.ts` owns the scene, camera, and per-settlement asset loading through `ModelLibrary.ts` (GLTF/OBJ loading, caching, skinned-mesh cloning) with a real readiness signal (`loadProgress.ts`) driving the splash screen. `TerrainMeshFactory.ts` builds ground, background silhouettes, and settlement-specific water/terrain features (an animated lake ring with causeways, a stepped terrace ring) from pure per-settlement `TerrainProfile` data keyed by settlement *and* growth stage, so terrain changes the instant a growth-stage purchase completes. `BuildingMeshFactory.ts`/`ModularBuildingFactory.ts` composite buildings from a modular kit, including stage-gated facade transformations researched against real historical architecture. The pure-logic tier — `CharacterController.ts`, `PlacementController.ts`, `interaction.ts`, `villagerWander.ts`, `decorationLayout.ts`, `dayNightMath.ts` — has zero `three` import and is unit-tested under Node, kept apart from the Three.js glue that renders it. `PostProcessing.ts` runs an `EffectComposer` chain (outline rim-glow, bloom, ACES tone mapping).
 
-### Persistence (`persistence.ts`, `profiles.ts`, `gameState.ts`)
+### UI (`dialogueCard.ts`, `journalCard.ts`, `menuPanel.ts`, `ExercisePanel.ts`, …)
 
-Entirely client-side — no server, no accounts. `window.localStorage` holds per-profile SRS scheduling state, game state (resources, unlocked buildings, achievements), and settings. Multiple named profiles can share one browser with fully independent progress. This is a deliberate, disclosed scope cut, not an oversight: real accounts are the actual complete answer for cross-device continuity, held off until real usage would justify that infrastructure.
+Every panel is real DOM/CSS in a shared "village bulletin board" visual family — word-intro and exercise cards with a speaker nameplate, the almanac/achievements/settlement-map journal, the menu, confirm dialogs, the character picker, profile selection, and world-space nameplates (`WorldUIOverlay.ts`) projected from the 3D scene. Phaser draws only the 2D HUD chrome. A visually hidden ARIA live region announces exercise results to screen readers; the profile-select screen loads without Phaser or Three.js at all.
+
+### Persistence & Analytics (`persistence.ts`, `profiles.ts`, `gameState.ts`, `analytics.ts`)
+
+Entirely client-side — no server, no accounts. `window.localStorage` holds per-profile SRS scheduling state, game state (resources, placed buildings, settlement stages, achievements, streak, recent answers), and settings, with shape validation on load so a corrupted save can never crash the game. Multiple named profiles share one browser with fully independent progress. This is a deliberate, disclosed scope cut: real accounts are the complete answer for cross-device continuity, held off until usage would justify that infrastructure. Optional anonymous product analytics (PostHog — session, exercise, and milestone events under a random id, no personal data) activates only when a key is configured at build time.
 
 ---
 
 ## Key Design Decisions
 
-**Exercises are load-bearing, never a toll gate.** The single biggest failure mode in edutainment is a quiz bolted in front of gameplay that players learn to game rather than learn from. Every exercise in Langville is pulled from whatever vocab is genuinely due, in the category tied to the action that triggered it — building construction costs successful exercises directly, never a timer or a currency that can bypass the check.
+**Exercises are load-bearing, never a toll gate.** The single biggest failure mode in edutainment is a quiz bolted in front of gameplay that players learn to game rather than learn from. Every exercise in Langville is pulled from whatever vocab is genuinely due, in the category tied to the action that triggered it — gathering and construction cost successful exercises directly, never a timer or a currency that can bypass the check.
 
 **No fail state.** An incorrect answer doesn't lose the player resources or block retrying — it just means the word stays in the spaced-repetition queue at its current (or reset) schedule. Spaced repetition already has a mechanism for "this needs more review"; a punitive fail state would just be a second, redundant one.
 
-**Difficulty is per-word, not per-player-level.** A player's "level" is a motivational/XP construct; what actually determines exercise difficulty is each individual word's own repetition count. This means a player can be simultaneously a beginner on a new category and advanced on an old one, with the exercise stream reflecting that accurately rather than a single global difficulty setting.
+**Difficulty is per-word, then per-learner.** A player's "level" is a motivational/XP construct; what determines exercise difficulty is each individual word's own repetition count, adjusted by the learner's recent success rate. A player can be a beginner on a new category and advanced on an old one at the same time, and the exercise stream reflects that.
 
-**Settlement growth changes the world, not just a number.** Reaching a growth-stage resource threshold was deliberately built to transform the settlement's actual buildings and terrain into a real historical stage researched against the location's own history, rather than an abstract "level 2 town" reskin — the reward for sustained play is a visibly different, historically-grounded place, not just a bigger number.
+**Research-backed pacing, not folk wisdom.** The new-word cap and the ~85% success target both came out of a written literature pass (`language-learning-research.md`) rather than gut feel — including rejecting an earlier "N new words per day" proposal once it turned out to misapply working-memory research that no real SRS system follows.
 
-**Two independent modules, enforced by directory structure.** `src/srs/` (pure logic, unit-tested at 100% coverage on everything testable) and `src/game/` (the game shell, calls into `src/srs/` but never teaches language itself) are kept structurally separate so each can be iterated on and tested without the other breaking — a deliberate constraint stated in the project's own contributor docs, not just an emergent pattern.
+**Settlement growth changes the world, not just a number.** Reaching a growth-stage resource threshold transforms the settlement's actual buildings and terrain into a real historical stage researched against the location's own history, rather than an abstract "level 2 town" reskin — the reward for sustained play is a visibly different, historically grounded place.
+
+**Two independent modules, enforced by directory structure.** `src/srs/` (pure logic, 100% coverage on everything testable) and `src/game/` (the game shell, calls into `src/srs/` but never teaches language itself) are kept structurally separate so each can be iterated on and tested without the other breaking — a stated constraint in the project's own contributor docs, not just an emergent pattern.
+
+**CC0 art only, no paid services.** All models are CC0 packs (Kenney, Quaternius, a modular village kit); speech is the browser's own `SpeechSynthesis`; sound effects are synthesized with the Web Audio API. Browser `SpeechRecognition` was researched for a speaking checkpoint and deliberately rejected (disabled by default in Firefox, routes audio to Google in Chrome, materially worse accuracy for non-native accents).
 
 ---
 
@@ -112,21 +129,24 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 | Layer | Technology |
 |---|---|
-| 3D rendering | Three.js — world, characters, buildings, terrain, day/night, post-processing |
-| 2D HUD/UI | Phaser 4 — menus, exercise panels, matching panel (draws no part of the town itself) |
-| Language | TypeScript (strict), no `any` in application code |
-| Build tooling | Vite |
-| Unit/integration testing | Vitest + `@vitest/coverage-v8`, 100% coverage on all pure-logic modules |
-| E2E testing | Playwright (Chromium) |
+| 3D rendering | Three.js 0.185 — world, characters, buildings, terrain, day/night, post-processing |
+| 2D HUD | Phaser 4 — HUD chrome only (draws no part of the town and no panels) |
+| UI panels | Plain DOM/CSS, no framework |
+| Language | TypeScript 7 (strict), no `any` in application code |
+| Build tooling | Vite 8 |
+| Unit/integration testing | Vitest 4 + `@vitest/coverage-v8`, 100% coverage on all pure-logic modules |
+| E2E testing | Playwright 1.61 (Chromium) |
 | Speech | Browser-native `SpeechSynthesis` (listening exercises) — no paid TTS/ASR |
 | Persistence | `localStorage` only — no server, no database, no accounts |
-| Hosting | Vercel (static SPA, no server-rendered routes) |
+| Hosting | Vercel (static SPA, no server-rendered routes), deployed from a git post-push hook |
 
 ---
 
 ## Testing
 
-549 unit/integration tests (Vitest) covering the SRS engine and every pure-logic module in the game shell (exercise generation, leveling, achievements, festival/fluency-trial logic, settlement/terrain data, character-controller collision math, decoration/footprint layout) at 100% statement/branch/function/line coverage. 33 Playwright end-to-end tests cover the exercise flow, persistence across reload, building unlocks, growth-stage purchases and reveals, matching panel, and profile switching. Phaser/Three.js rendering glue (`TownScene.ts`, `World3D.ts`, and similar DOM/canvas-only files) is deliberately excluded from the coverage target — verified through E2E and live testing instead, the same split the project applies consistently between "logic" and "glue."
+606 unit/integration tests (Vitest, 28 files) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. 36 Playwright end-to-end tests cover the exercise flow for every exercise type, persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
+
+Pre-push hooks run the typecheck and unit suite on every push (and the E2E suite when game or SRS code changed); a passing push deploys to Vercel automatically.
 
 ---
 
@@ -134,31 +154,34 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 ```
 src/
-  srs/                    Pure spaced-repetition engine — no Phaser/Three.js imports
-    types.ts              VocabItem, SchedulingState, exercise-type shapes
-    scheduler.ts          SM-2-adapted interval/easiness updates
-    scoring.ts            Per-exercise-type answer scoring
-    queue.ts              Category-aware due-item selection
-  game/                    Game shell — town view, resources, buildings, progression
-    vocab.ts               Vocabulary data, organized by category
-    buildings.ts           Building archetypes, vocab-category ties, unlock costs
-    settlements.ts         Settlement list, growth stages, travel buildings
-    settlementTerrain.ts   Per-settlement, per-growth-stage terrain profiles
-    exerciseGenerator.ts   Exercise-type + difficulty selection
-    exerciseSource.ts      Building → due exercise wiring
-    leveling.ts             XP curve, exercise-type multipliers, milestones
-    achievements.ts / festival.ts / fluencyTrial.ts
-    persistence.ts / profiles.ts / gameState.ts
-    TownScene.ts / ExercisePanel.ts / MatchingPanel.ts   Phaser HUD glue
+  srs/                     Pure spaced-repetition engine — no Phaser/Three.js imports
+    types.ts               VocabItem, SchedulingState, the six exercise shapes
+    scheduler.ts           SM-2-adapted interval/easiness updates
+    scoring.ts             Per-exercise-type answer scoring (incl. scramble rotation matching)
+    queue.ts               Category-aware due-item selection, new-word interleaving cap
+  game/                    Game shell — world, resources, buildings, progression
+    vocab.ts               186 items, 10 categories, two example-sentence tiers, grammar tags
+    buildings.ts / gatheringNodes.ts / settlements.ts / settlementTerrain.ts / settlementHistory.ts
+    exerciseGenerator.ts   Exercise-type + difficulty selection, distractors, gender check
+    adaptiveDifficulty.ts  Rolling success-rate window → ladder adjustment
+    matching.ts            Tap-to-match pairing screen selection
+    leveling.ts / achievements.ts / streak.ts / festival.ts / fluencyTrial.ts / progress.ts
+    villagers.ts / villagerDialogue.ts   NPC lines that mix in mastered Spanish
+    persistence.ts / profiles.ts / gameState.ts / analytics.ts
+    TownScene.ts           Phaser scene: HUD, input routing, orchestration
+    ExercisePanel.ts / MatchingPanel.ts / dialogueCard.ts / journalCard.ts / menuPanel.ts /
+    confirmModal.ts / characterPicker.ts / constructionPicker.ts / profileSelect.ts / hudOverlay.ts
     world3d/
-      World3D.ts            Scene/camera/asset-loading orchestration
-      TerrainMeshFactory.ts / BuildingMeshFactory.ts / ModularBuildingFactory.ts
-      CharacterController.ts / PlacementController.ts   Pure collision/movement logic
-      DayNightCycle.ts / PostProcessing.ts / proceduralArt.ts
-  main.ts                  Boots into ProfileSelectScene
+      World3D.ts           Scene/camera/asset-loading orchestration, click-to-move
+      ModelLibrary.ts / loadProgress.ts          GLTF/OBJ loading, caching, splash progress
+      TerrainMeshFactory.ts / BuildingMeshFactory.ts / ModularBuildingFactory.ts / DecorationMeshFactory.ts
+      CharacterController.ts / PlacementController.ts / interaction.ts / villagerWander.ts   Pure logic
+      DayNightCycle.ts / dayNightMath.ts / PostProcessing.ts / proceduralArt.ts / WorldUIOverlay.ts
+  main.ts                  Boots profile select (no profile) or TownScene (active profile)
 e2e/                       Playwright end-to-end tests
-docs/                      Design docs, plans, engineering write-up
-project-memory/            Running decision log and progress history
+scripts/                   Vocab and example-sentence sourcing tools (dev-time only)
+docs/                      Design docs, plans index, engineering write-up, research notes
+project-memory/            Running decision log, history by feature area, progress
 ```
 
 ---
