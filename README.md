@@ -39,7 +39,7 @@ graph TD
     subgraph Client["Client-only SPA — Vite + TypeScript, no server"]
         subgraph Rendering["Rendering"]
             World3D["World3D (Three.js)\nterrain · buildings · characters · villagers\nday/night · post-processing"]
-            Hud["DOM/CSS HUD\nresources · quests · toasts"]
+            Hud["DOM/CSS HUD\nresources · nav icons · toasts"]
             DomUI["DOM/CSS panels\nexercise & matching cards · menu · almanac\nprofile select · nameplates"]
         end
 
