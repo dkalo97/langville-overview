@@ -39,7 +39,7 @@ graph TD
     subgraph Client["Client-only SPA — Vite + TypeScript, no server"]
         subgraph Rendering["Rendering"]
             World3D["World3D (Three.js)\nterrain · buildings · characters · villagers\nday/night · post-processing"]
-            PhaserUI["Phaser 4\n2D HUD overlay only"]
+            Hud["DOM/CSS HUD\nresources · quests · toasts"]
             DomUI["DOM/CSS panels\nexercise & matching cards · menu · almanac\nprofile select · nameplates"]
         end
 
@@ -62,7 +62,7 @@ graph TD
     Storage[("localStorage\nprofiles · SRS state · game state")]
 
     User --> World3D
-    User --> PhaserUI
+    User --> Hud
     User --> DomUI
     World3D -->|building / node interaction| ExGen
     Adaptive --> ExGen
@@ -95,11 +95,11 @@ Exercise *type* is a function of a word's own repetitions, not independent of it
 
 ### 3D World (`src/game/world3d/`)
 
-Built on Three.js, entirely separate from Phaser's 2D HUD layer. `World3D.ts` owns the scene, camera, and per-settlement asset loading through `ModelLibrary.ts` (GLTF/OBJ loading, caching, skinned-mesh cloning) with a real readiness signal (`loadProgress.ts`) driving the splash screen. `TerrainMeshFactory.ts` builds ground, background silhouettes, and settlement-specific water/terrain features (an animated lake ring with causeways, a stepped terrace ring) from pure per-settlement `TerrainProfile` data keyed by settlement *and* growth stage, so terrain changes the instant a growth-stage purchase completes. `BuildingMeshFactory.ts`/`ModularBuildingFactory.ts` composite buildings from a modular kit, including stage-gated facade transformations researched against real historical architecture. The pure-logic tier — `CharacterController.ts`, `PlacementController.ts`, `interaction.ts`, `villagerWander.ts`, `decorationLayout.ts`, `dayNightMath.ts` — has zero `three` import and is unit-tested under Node, kept apart from the Three.js glue that renders it. `PostProcessing.ts` runs an `EffectComposer` chain (outline rim-glow, bloom, ACES tone mapping).
+Built on Three.js, with no game framework underneath: `GameLoop.ts` is the single frame loop and game-time clock (it pauses on a hidden tab), and `PointerRouter.ts` routes DOM pointer events to movement and placement. `World3D.ts` owns the scene, camera, and per-settlement asset loading through `ModelLibrary.ts` (GLTF/OBJ loading, caching, skinned-mesh cloning) with a real readiness signal (`loadProgress.ts`) driving the splash screen. `TerrainMeshFactory.ts` builds ground, background silhouettes, and settlement-specific water/terrain features (an animated lake ring with causeways, a stepped terrace ring) from pure per-settlement `TerrainProfile` data keyed by settlement *and* growth stage, so terrain changes the instant a growth-stage purchase completes. `BuildingMeshFactory.ts`/`ModularBuildingFactory.ts` composite buildings from a modular kit, including stage-gated facade transformations researched against real historical architecture. The pure-logic tier — `CharacterController.ts`, `PlacementController.ts`, `interaction.ts`, `villagerWander.ts`, `decorationLayout.ts`, `dayNightMath.ts` — has zero `three` import and is unit-tested under Node, kept apart from the Three.js glue that renders it. `PostProcessing.ts` runs an `EffectComposer` chain (outline rim-glow, bloom, ACES tone mapping).
 
 ### UI (`dialogueCard.ts`, `journalCard.ts`, `menuPanel.ts`, `ExercisePanel.ts`, …)
 
-Every panel is real DOM/CSS in a shared "village bulletin board" visual family — word-intro and exercise cards with a speaker nameplate, the almanac/achievements/settlement-map journal, the menu, confirm dialogs, the character picker, profile selection, and world-space nameplates (`WorldUIOverlay.ts`) projected from the 3D scene. Phaser draws only the 2D HUD chrome. A visually hidden ARIA live region announces exercise results to screen readers; the profile-select screen loads without Phaser or Three.js at all.
+Every panel is real DOM/CSS in a shared "village bulletin board" visual family — word-intro and exercise cards with a speaker nameplate, the almanac/achievements/settlement-map journal, the menu, confirm dialogs, the character picker, profile selection, and world-space nameplates (`WorldUIOverlay.ts`) projected from the 3D scene. The HUD and status toasts are DOM too. A visually hidden ARIA live region announces exercise results to screen readers; the profile-select screen loads without Three.js at all.
 
 ### Persistence & Analytics (`persistence.ts`, `profiles.ts`, `gameState.ts`, `analytics.ts`)
 
@@ -130,12 +130,11 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 | Layer | Technology |
 |---|---|
 | 3D rendering | Three.js 0.185 — world, characters, buildings, terrain, day/night, post-processing |
-| 2D HUD | Phaser 4 — HUD chrome only (draws no part of the town and no panels) |
-| UI panels | Plain DOM/CSS, no framework |
+| HUD and UI panels | Plain DOM/CSS, no framework |
 | Language | TypeScript 7 (strict), no `any` in application code |
 | Build tooling | Vite 8 |
 | Unit/integration testing | Vitest 4 + `@vitest/coverage-v8`, 100% coverage on all pure-logic modules |
-| E2E testing | Playwright 1.61 (Chromium) |
+| E2E testing | Playwright 1.66 (Chromium); two projects — `logic` runs the game with its 3D renderer swapped for a null renderer, `visual` runs on the real GPU |
 | Speech | Browser-native `SpeechSynthesis` (listening exercises) — no paid TTS/ASR |
 | Persistence | `localStorage` only — no server, no database, no accounts |
 | Hosting | Vercel (static SPA, no server-rendered routes), deployed from a git post-push hook |
@@ -144,9 +143,9 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 ## Testing
 
-606 unit/integration tests (Vitest, 28 files) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. 36 Playwright end-to-end tests cover the exercise flow for every exercise type, persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
+648 unit/integration tests (Vitest, 33 files) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. 39 Playwright end-to-end tests cover the exercise flow for every exercise type, persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching; 37 of them run against a null world renderer (same scene graph, camera math and model loading, no WebGL context), the other 2 assert on the real GPU that the backend is hardware-accelerated and that frames are actually drawn. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
 
-Pre-push hooks run the typecheck and unit suite on every push (and the E2E suite when game or SRS code changed); a passing push deploys to Vercel automatically.
+Pre-push hooks run the typecheck and unit suite on every push (and the renderer-off E2E project when game or SRS code changed; the GPU project runs before each minor version); a passing push deploys to Vercel automatically.
 
 ---
 
@@ -154,7 +153,7 @@ Pre-push hooks run the typecheck and unit suite on every push (and the E2E suite
 
 ```
 src/
-  srs/                     Pure spaced-repetition engine — no Phaser/Three.js imports
+  srs/                     Pure spaced-repetition engine — no DOM/Three.js imports
     types.ts               VocabItem, SchedulingState, the six exercise shapes
     scheduler.ts           SM-2-adapted interval/easiness updates
     scoring.ts             Per-exercise-type answer scoring (incl. scramble rotation matching)
@@ -168,9 +167,11 @@ src/
     leveling.ts / achievements.ts / streak.ts / festival.ts / fluencyTrial.ts / progress.ts
     villagers.ts / villagerDialogue.ts   NPC lines that mix in mastered Spanish
     persistence.ts / profiles.ts / gameState.ts / analytics.ts
-    TownScene.ts           Phaser scene: HUD, input routing, orchestration
+    TownScene.ts           Plain class: HUD, exercise flow, orchestration
     ExercisePanel.ts / MatchingPanel.ts / dialogueCard.ts / journalCard.ts / menuPanel.ts /
     confirmModal.ts / characterPicker.ts / constructionPicker.ts / profileSelect.ts / hudOverlay.ts
+    loop/GameLoop.ts       The one frame loop and game-time timers
+    input/PointerRouter.ts DOM pointer events → movement / placement
     world3d/
       World3D.ts           Scene/camera/asset-loading orchestration, click-to-move
       ModelLibrary.ts / loadProgress.ts          GLTF/OBJ loading, caching, splash progress
@@ -178,7 +179,7 @@ src/
       CharacterController.ts / PlacementController.ts / interaction.ts / villagerWander.ts   Pure logic
       DayNightCycle.ts / dayNightMath.ts / PostProcessing.ts / proceduralArt.ts / WorldUIOverlay.ts
   main.ts                  Boots profile select (no profile) or TownScene (active profile)
-e2e/                       Playwright end-to-end tests
+e2e/                       Playwright end-to-end tests (fixtures + helpers + one spec per area)
 scripts/                   Vocab and example-sentence sourcing tools (dev-time only)
 docs/                      Design docs, plans index, engineering write-up, research notes
 project-memory/            Running decision log, history by feature area, progress
