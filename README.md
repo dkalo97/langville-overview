@@ -89,13 +89,13 @@ An SM-2-adapted scheduler: each `VocabItem` carries a `SchedulingState` (repetit
 
 Exercise *type* is a function of a word's own repetitions, not independent of it — a brand-new word (repetitions 0) is hard-gated away from sentence-scramble/dictation entirely, since testing free production on a word the player has never even recognized once contradicts basic recognition → cued-recall → free-production ordering. As repetitions climb, three probabilities rise in step: scramble/dictation eligibility, reverse-translation odds, and fill-in-the-blank-over-multiple-choice odds. A per-learner rolling success-rate window then shifts that whole ladder up or down by one rung. Multiple-choice distractors get harder past a repetitions threshold — chosen by a `confusabilityScore` (shared-prefix length + length-closeness) computed over each candidate's *English translation*, since that's what's actually rendered as an option. Nouns carry `grammarTags` (gender), which both feeds the gender-check exercise and keeps the data model language-agnostic rather than Spanish-specific.
 
-### Content (`vocab.ts`, `buildings.ts`, `gatheringNodes.ts`, `settlements.ts`)
+### Content (`src/content/`, `buildings.ts`, `gatheringNodes.ts`, `settlements.ts`)
 
 186 vocabulary items across 10 categories (greetings, market, nature, materials, clothing, crafts, home, harbor, civic, Teotihuacán), each category tied to one building archetype and one gathering node, spread over four settlements modeled on real Mexican places. Every word carries a baseline example sentence (deliberately simple, present-tense, drawn from a small closed set of high-frequency conjugated forms already taught as vocabulary in their own right) and a richer, naturally sourced "advanced" sentence (Tatoeba-derived, via a re-runnable `scripts/sentence-candidates.mjs`) that only appears once the word is genuinely mastered. Vocabulary itself was expanded from an MIT-licensed Spanish frequency list through `scripts/vocab-candidates.mjs`, then hand-curated.
 
 ### 3D World (`src/game/world3d/`)
 
-Built on Three.js, with no game framework underneath: `GameLoop.ts` is the single frame loop and game-time clock (it pauses on a hidden tab), and `PointerRouter.ts` routes DOM pointer events to movement and placement. `World3D.ts` owns the scene, camera, and per-settlement asset loading through `ModelLibrary.ts` (GLB loading, caching, skinned-mesh cloning) with a real readiness signal (`loadProgress.ts`) driving the splash screen. `TerrainMeshFactory.ts` builds ground, background silhouettes, and settlement-specific water/terrain features (an animated lake ring with causeways, a stepped terrace ring) from pure per-settlement `TerrainProfile` data keyed by settlement *and* growth stage, so terrain changes the instant a growth-stage purchase completes. `BuildingMeshFactory.ts`/`ModularBuildingFactory.ts` composite buildings from a modular kit, including stage-gated facade transformations researched against real historical architecture. The pure-logic tier — `CharacterController.ts`, `PlacementController.ts`, `interaction.ts`, `villagerWander.ts`, `decorationLayout.ts`, `dayNightMath.ts` — has zero `three` import and is unit-tested under Node, kept apart from the Three.js glue that renders it. `PostProcessing.ts` runs an `EffectComposer` chain (outline rim-glow, bloom, ACES tone mapping).
+Built on Three.js, with no game framework underneath: `GameLoop.ts` is the single frame loop and game-time clock (it pauses on a hidden tab), and `PointerRouter.ts` routes DOM pointer events to movement and placement. `World3D.ts` puts the scene together from one file per layer (camera, lights, terrain, buildings, decorations, villagers) and loads per-settlement assets through `ModelLibrary.ts` (GLB loading, caching, skinned-mesh cloning) with a real readiness signal (`loadProgress.ts`) driving the splash screen. `TerrainMeshFactory.ts` builds ground, background silhouettes, and settlement-specific water/terrain features (an animated lake ring with causeways, a stepped terrace ring) from pure per-settlement `TerrainProfile` data keyed by settlement *and* growth stage, so terrain changes the instant a growth-stage purchase completes. `BuildingMeshFactory.ts`/`ModularBuildingFactory.ts` composite buildings from a modular kit, including stage-gated facade transformations researched against real historical architecture. The pure-logic tier — `CharacterController.ts`, `PlacementController.ts`, `interaction.ts`, `villagerWander.ts`, `decorationLayout.ts`, `dayNightMath.ts` — has zero `three` import and is unit-tested under Node, kept apart from the Three.js glue that renders it. `PostProcessing.ts` runs an `EffectComposer` chain (bloom while the lamps are lit, ACES tone mapping).
 
 ### UI (`dialogueCard.ts`, `journalCard.ts`, `menuPanel.ts`, `ExercisePanel.ts`, …)
 
@@ -143,9 +143,9 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 ## Testing
 
-652 unit/integration tests (Vitest, 34 files) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. 39 Playwright end-to-end tests cover the exercise flow for every exercise type, persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching; 37 of them run against a null world renderer (same scene graph, camera math and model loading, no WebGL context), the other 2 assert on the real GPU that the backend is hardware-accelerated and that frames are actually drawn. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
+673 unit/integration tests (Vitest, 37 files) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, the vocabulary files, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. 39 Playwright end-to-end tests cover the exercise flow for every exercise type, persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching; 37 of them run against a null world renderer (same scene graph, camera math and model loading, no WebGL context), the other 2 assert on the real GPU that the backend is hardware-accelerated and that frames are actually drawn. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
 
-Pre-push hooks run the typecheck and unit suite on every push (and the renderer-off E2E project when game or SRS code changed; the GPU project runs before each minor version); a passing push deploys to Vercel automatically.
+Pre-push hooks run the typecheck, the unit suite and a size budget (JS, assets, unused models, longest source file) on every push (and the renderer-off E2E project when game or SRS code changed; the GPU project runs before each minor version); a passing push deploys to Vercel automatically.
 
 ---
 
@@ -153,13 +153,14 @@ Pre-push hooks run the typecheck and unit suite on every push (and the renderer-
 
 ```
 src/
+  content/es/              186 words in 10 category files, two example-sentence tiers, grammar tags
   srs/                     Pure spaced-repetition engine — no DOM/Three.js imports
     types.ts               VocabItem, SchedulingState, the six exercise shapes
     scheduler.ts           SM-2-adapted interval/easiness updates
     scoring.ts             Per-exercise-type answer scoring (incl. scramble rotation matching)
     queue.ts               Category-aware due-item selection, new-word interleaving cap
   game/                    Game shell — world, resources, buildings, progression
-    vocab.ts               186 items, 10 categories, two example-sentence tiers, grammar tags
+    vocab.ts               Assembles the vocabulary from src/content/
     buildings.ts / gatheringNodes.ts / settlements.ts / settlementTerrain.ts / settlementHistory.ts
     exerciseGenerator.ts   Exercise-type + difficulty selection, distractors, gender check
     adaptiveDifficulty.ts  Rolling success-rate window → ladder adjustment
@@ -167,13 +168,15 @@ src/
     leveling.ts / achievements.ts / streak.ts / festival.ts / fluencyTrial.ts / progress.ts
     villagers.ts / villagerDialogue.ts   NPC lines that mix in mastered Spanish
     persistence.ts / profiles.ts / gameState.ts / analytics.ts
-    TownScene.ts           Plain class: HUD, exercise flow, orchestration
+    TownScene.ts           Connects the parts of the town and runs one frame
+    town/                  One file per part: exercises, construction, travel, villagers, menu, almanac, ...
     ExercisePanel.ts / MatchingPanel.ts / dialogueCard.ts / journalCard.ts / menuPanel.ts /
     confirmModal.ts / characterPicker.ts / constructionPicker.ts / profileSelect.ts / hudOverlay.ts
     loop/GameLoop.ts       The one frame loop and game-time timers
     input/PointerRouter.ts DOM pointer events → movement / placement
     world3d/
-      World3D.ts           Scene/camera/asset-loading orchestration, click-to-move
+      World3D.ts           Puts the layers together: camera, lights, terrain, buildings, villagers, effects
+      buildings/           One file per building model
       ModelLibrary.ts / loadProgress.ts          GLB loading, caching, splash progress
       TerrainMeshFactory.ts / BuildingMeshFactory.ts / ModularBuildingFactory.ts / DecorationMeshFactory.ts
       CharacterController.ts / PlacementController.ts / interaction.ts / villagerWander.ts   Pure logic
