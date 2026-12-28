@@ -92,7 +92,7 @@ Exercise *type* is a function of a word's own repetitions, not independent of it
 
 ### Content (`src/content/`, `buildings.ts`, `gatheringNodes.ts`, `settlements.ts`)
 
-186 Spanish and 185 Russian vocabulary items across the same 10 categories (greetings, market, nature, materials, clothing, crafts, home, harbor, civic, Teotihuacán), each category tied to one building archetype and one gathering node, spread over four settlements modeled on real Mexican places. Every word carries a baseline example sentence (deliberately simple, present-tense, drawn from a small closed set of high-frequency conjugated forms already taught as vocabulary in their own right) and a richer, natural "advanced" sentence (for Spanish mostly Tatoeba-derived, via a re-runnable `scripts/sentence-candidates.mjs`) that only appears once the word is genuinely mastered. Vocabulary itself was expanded from an open (CC BY-SA) Spanish frequency list through `scripts/vocab-candidates.mjs`, then hand-curated.
+More than 180 vocabulary items in each language, across the same 10 categories (greetings, market, nature, materials, clothing, crafts, home, harbor, civic, Teotihuacán), each category tied to one building archetype and one gathering node, spread over four settlements modeled on real Mexican places. Every word carries a baseline example sentence (deliberately simple, present-tense, drawn from a small closed set of high-frequency conjugated forms already taught as vocabulary in their own right) and a richer, natural "advanced" sentence (for Spanish mostly Tatoeba-derived, via a re-runnable `scripts/sentence-candidates.mjs`) that only appears once the word is genuinely mastered. Vocabulary itself was expanded from an open (CC BY-SA) Spanish frequency list through `scripts/vocab-candidates.mjs`, then hand-curated.
 
 ### 3D World (`src/game/world3d/`)
 
@@ -122,7 +122,7 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 **Two independent modules, enforced by directory structure.** `src/srs/` (pure logic, 100% coverage on everything testable) and `src/game/` (the game shell, calls into `src/srs/` but never teaches language itself) are kept structurally separate so each can be iterated on and tested without the other breaking — a stated constraint in the project's own contributor docs, not just an emergent pattern.
 
-**CC0 art only, no paid services.** All models are CC0 packs (Kenney, Quaternius, a modular village kit); speech is the browser's own `SpeechSynthesis`; sound effects are synthesized with the Web Audio API. Browser `SpeechRecognition` was researched for a speaking checkpoint and deliberately rejected (disabled by default in Firefox, routes audio to Google in Chrome, materially worse accuracy for non-native accents).
+**CC0 art first, no paid services.** Every model today is from a CC0 pack (Kenney, Quaternius, a modular village kit); AI-generated models are allowed only for landmarks no CC0 pack has, each with its tool and licence on record; speech is the browser's own `SpeechSynthesis`; sound effects are synthesized with the Web Audio API. Browser `SpeechRecognition` was researched for a speaking checkpoint and deliberately rejected (disabled by default in Firefox, routes audio to Google in Chrome, materially worse accuracy for non-native accents).
 
 ---
 
@@ -130,12 +130,12 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 | Layer | Technology |
 |---|---|
-| 3D rendering | Three.js 0.188 — world, characters, buildings, terrain, day/night, post-processing |
+| 3D rendering | Three.js — world, characters, buildings, terrain, day/night, post-processing |
 | HUD and UI panels | Plain DOM/CSS, no framework |
 | Language | TypeScript 7 (strict), no `any` in application code |
 | Build tooling | Vite 8 |
-| Unit/integration testing | Vitest 4 + `@vitest/coverage-v8`, 100% coverage on all pure-logic modules |
-| E2E testing | Playwright 1.66 (Chromium); two projects — `logic` runs the game with its 3D renderer swapped for a null renderer, `visual` runs on the real GPU |
+| Unit/integration testing | Vitest + `@vitest/coverage-v8`, 100% coverage on all pure-logic modules |
+| E2E testing | Playwright (Chromium); two projects — `logic` runs the game with its 3D renderer swapped for a null renderer, `visual` runs on the real GPU |
 | Speech | Browser-native `SpeechSynthesis` (listening exercises) — no paid TTS/ASR |
 | Persistence | `localStorage` only — no server, no database, no accounts |
 | Hosting | Vercel (static SPA, no server-rendered routes), deployed from a git post-push hook |
@@ -144,7 +144,7 @@ Entirely client-side — no server, no accounts. `window.localStorage` holds per
 
 ## Testing
 
-810 unit/integration tests (Vitest, 50 files) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, the vocabulary files, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. 47 Playwright end-to-end tests cover the exercise flow for every exercise type, the Russian alphabet path (letter card and drill before a word, the Latin row, place names), persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching; 45 of them run against a null world renderer (same scene graph, camera math and model loading, no WebGL context), the other 2 assert on the real GPU that the backend is hardware-accelerated and that frames are actually drawn. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
+More than 800 unit/integration tests (Vitest) cover the SRS engine and every pure-logic module in the game shell — exercise generation, adaptive difficulty, leveling, achievements, streaks, festival/fluency-trial logic, settlement/terrain data, the vocabulary files, persistence shape-validation, villager dialogue, and the 3D world's pure tier (collision, placement, wander, decoration layout, lighting math) — at 100% statement/branch/function/line coverage on the pure modules. Around 50 Playwright end-to-end tests cover the exercise flow for every exercise type, the Russian alphabet path (letter card and drill before a word, the Latin row, place names), persistence across reload, construction and placement, growth-stage purchases and reveals, the matching panel, fluency trials, the placement diagnostic, new-word interleaving, settlement travel, and profile switching; nearly all of them run against a null world renderer (same scene graph, camera math and model loading, no WebGL context), the rest assert on the real GPU that the backend is hardware-accelerated and that frames are actually drawn. Rendering glue (`TownScene.ts`, `World3D.ts`, the DOM panels) is deliberately excluded from the coverage target and verified through E2E and scripted live playtests instead — the same logic/glue split the project applies everywhere.
 
 Pre-push hooks run the typecheck, the unit suite and a size budget (JS, assets, unused models, longest source file) on every push (and the renderer-off E2E project when game or SRS code changed; the GPU project runs before each minor version); a passing push deploys to Vercel automatically.
 
@@ -156,8 +156,8 @@ Pre-push hooks run the typecheck, the unit suite and a size budget (JS, assets, 
 src/
   content/                 One folder per language, behind one Language interface
     Language.ts            Words, voice, function words, gender question and answer rules of a language
-    es/                    Spanish: 186 words in 10 category files, two example-sentence tiers, grammar tags
-    ru/                    Russian: 185 words, the 33-letter alphabet with its teaching order, transliteration, place names
+    es/                    Spanish: 10 category files, two example-sentence tiers, grammar tags
+    ru/                    Russian: the same 10 categories, the 33-letter alphabet with its teaching order, transliteration, place names
   srs/                     Pure spaced-repetition engine — no DOM/Three.js imports
     types.ts               VocabItem, SchedulingState, the six exercise shapes
     scheduler.ts           SM-2-adapted interval/easiness updates
